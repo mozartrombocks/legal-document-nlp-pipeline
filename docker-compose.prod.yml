@@ -1,0 +1,53 @@
+version: '3.8'
+
+services:
+  legal-nlp:
+    build:
+      context: .
+      dockerfile: Dockerfile.prod
+    container_name: legal-document-nlp-prod
+    restart: unless-stopped
+    ports:
+      - "8000:8000"
+    volumes:
+      # Persistent data volumes
+      - legal-nlp-data:/app/data
+      - legal-nlp-vectordb:/app/chroma_db
+      - legal-nlp-logs:/app/logs
+    environment:
+      - LOG_LEVEL=INFO
+      - ENVIRONMENT=production
+      - PYTHONDONTWRITEBYTECODE=1
+      - PYTHONUNBUFFERED=1
+    networks:
+      - legal-nlp-network
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8000/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 60s
+    deploy:
+      resources:
+        limits:
+          cpus: '2'
+          memory: 4G
+        reservations:
+          cpus: '1'
+          memory: 2G
+    security_opt:
+      - no-new-privileges:true
+    read_only_root_filesystem: false
+    user: "1000:1000"
+
+volumes:
+  legal-nlp-data:
+    driver: local
+  legal-nlp-vectordb:
+    driver: local
+  legal-nlp-logs:
+    driver: local
+
+networks:
+  legal-nlp-network:
+    driver: bridge
